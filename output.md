@@ -2,12 +2,17 @@
 
 > **主控制通道**：✅ **GitHub Issue [`Lubenwei-nb123/RL-Kernel#1` (`remote control`)](https://github.com/Lubenwei-nb123/RL-Kernel/issues/1)**（支持网页 / 手机 App / Gmail 直接回复通知邮件）  
 > **备用通道**：本分支顶层 [`input.md`](./input.md) → `output.md`（每 30 分钟同步巡检，绝不覆盖用户编辑的 `input.md`）  
-> **最后更新时间**：2027-01-01 00:56 (UTC+8)
+> **最后更新时间**：2027-01-01 01:55 (UTC+8)
 
 ---
 
 ## 1. 最新进展与回复
 
+- **2027-01-01 01:55 (UTC+8)** — 收到远程控制指令（Issue `#1` comment `8260884009`：“行把这两个做了，记得按照社区规范来”）：已严格按 AReaL 社区规范（`CONTRIBUTING.md` / `AGENTS.md` / `#2221` / `pre-commit` + DCO `-s`）启动两项工作并在 Issue `#1` 回复确认（comment `8261505651`）：
+  - **Fork & 环境**：已创建 [`Lubenwei-nb123/AReaL`](https://github.com/Lubenwei-nb123/AReaL)，更新本机 `/data/wengzicheng/AReaL` 至最新 `main`（`67f091a6`），正在后台 `uv sync --extra cuda` 安装 CUDA 13 + PyTorch 2.13 + SGLang 0.5.20 + pre-commit 开发环境。
+  - **任务一（Archon Async TP）**：已在官方 `help wanted` Issue [`areal-project/AReaL#1110`](https://github.com/areal-project/AReaL/issues/1110#issuecomment-8261497508) 留言认领并附上 4 卡实测基线与验证计划，准备在 `feat/archon-async-tp` 分支落地实现与 8 卡实测验证。
+  - **任务二（Archon MoE 原生 R3）**：按社区流程已按模板新建 Feature Issue [`areal-project/AReaL#2327`](https://github.com/areal-project/AReaL/issues/2327) 并 ping `@sitabulaixizawaluduo` 对齐范围，随后在 `feat/archon-router-replay` 分支开发与验证。
+  - 已将 `areal-project/AReaL#1110` 与 `#2327`（及后续 PR）纳入 30 分钟后台巡检。
 - **2027-01-01 00:56 (UTC+8)** — 收到远程控制指令（Issue `#1` comment `8259605909`：“看一下areal这个强化学习框架，看看有没有8卡5kpro能提的pr，不能是修bug这种”）：已克隆排查 `areal-project/AReaL` 最新 `main` 代码、2026 H2 Roadmap（`#1381`）、Open Issues/PRs 及 `#2221` 实测新规，并在本机 8× RTX PRO 5000 72GB (SM120, 576GB VRAM, 8卡 P2P 全通) 上完成 `symm_mem` + `_micro_pipeline_tp` 实测，已在 Issue `#1` 回复完整调研报告（comment `8260220164`）：
   1. **首选推荐 `#1110`（Archon Engine Async Tensor Parallelism，官方 `help wanted`，0 PR）**：本机已实测 `symm_mem` 2/4/8 卡全通，4 卡 MLP (`d=4096, h=11008`) 开启 `_micro_pipeline_tp=True` 前向+反向直接提速 **1.14×**（3.492ms → 3.061ms）；PCIe 互联下 TP 通信重叠收益极佳，可做完整 Phase 1 + Phase 2 + 8 卡 GRPO / `nsys` 报告。
   2. **次选 `AwexArchonAdapter`（Archon 接入 AWEX 权重同步 & v2 训练服务，0 PR）**：实查 `areal/v2/training_service/worker/awex.py:206` 仅支持 `FSDPEngine`/`MegatronEngine`，Archon 目前无 AWEX 支持，只能全量 gather broadcast。
