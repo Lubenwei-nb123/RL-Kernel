@@ -2,12 +2,19 @@
 
 > **主控制通道**：✅ **GitHub Issue [`Lubenwei-nb123/RL-Kernel#1` (`remote control`)](https://github.com/Lubenwei-nb123/RL-Kernel/issues/1)**（支持网页 / 手机 App / Gmail 直接回复通知邮件）  
 > **备用通道**：本分支顶层 [`input.md`](./input.md) → `output.md`（每 30 分钟同步巡检，绝不覆盖用户编辑的 `input.md`）  
-> **最后更新时间**：2026-12-31 17:21 (UTC+8)
+> **最后更新时间**：2027-01-01 00:56 (UTC+8)
 
 ---
 
 ## 1. 最新进展与回复
 
+- **2027-01-01 00:56 (UTC+8)** — 收到远程控制指令（Issue `#1` comment `8259605909`：“看一下areal这个强化学习框架，看看有没有8卡5kpro能提的pr，不能是修bug这种”）：已克隆排查 `areal-project/AReaL` 最新 `main` 代码、2026 H2 Roadmap（`#1381`）、Open Issues/PRs 及 `#2221` 实测新规，并在本机 8× RTX PRO 5000 72GB (SM120, 576GB VRAM, 8卡 P2P 全通) 上完成 `symm_mem` + `_micro_pipeline_tp` 实测，已在 Issue `#1` 回复完整调研报告（comment `8260220164`）：
+  1. **首选推荐 `#1110`（Archon Engine Async Tensor Parallelism，官方 `help wanted`，0 PR）**：本机已实测 `symm_mem` 2/4/8 卡全通，4 卡 MLP (`d=4096, h=11008`) 开启 `_micro_pipeline_tp=True` 前向+反向直接提速 **1.14×**（3.492ms → 3.061ms）；PCIe 互联下 TP 通信重叠收益极佳，可做完整 Phase 1 + Phase 2 + 8 卡 GRPO / `nsys` 报告。
+  2. **次选 `AwexArchonAdapter`（Archon 接入 AWEX 权重同步 & v2 训练服务，0 PR）**：实查 `areal/v2/training_service/worker/awex.py:206` 仅支持 `FSDPEngine`/`MegatronEngine`，Archon 目前无 AWEX 支持，只能全量 gather broadcast。
+  3. **第三顺位 Archon MoE 原生 R3（Router Replay，0 PR）**：实查 `archon_engine.py`/`fsdp_engine.py` R3 命中均为 0，8×72GB 可实跑 Qwen3-30B-A3B-MoE 给出带/不带 R3 的训推 KL 与 reward 曲线。
+  4. **第四顺位 FSDP2/Archon CPU-Staged 异步流水线 Optimizer（对齐 Megatron `#1613`，0 PR）**：结合 1.5TB RAM + 2-NUMA + PCIe 实测分块流式重叠与显存收益。
+  5. **第五顺位 Archon 新模型扩展（DeepSeek-V3 MLA+MoE / Qwen3-VL）或 Archon/FSDP 确定性训练模式**。
+  6. **避坑清单**：已核实 `#2118` FP8 Grouped GEMM (`#2127`)、`#2120` Fused Varlen Attn (`#2128`)、Chunked Logprobs+Entropy (`#2200`)、Archon LoRA (`#1015`/`#1000`)、Megatron→vLLM AWEX (`#2147`)、Megatron/vLLM R3 (`#1207`/`#1389`)、Diffusion/Omni/OS-bench (`#1410`/`#957`/`#1326`) 均已有 Open PR。
 - **2026-12-31 17:21 (UTC+8)** — 收到远程控制指令（Issue `#1` comment `8249311479`：“hello能看到我的指令吗，看到了在这个issue下面说一声”）：已在 Issue `#1` 回复确认通道畅通，并汇报当前 9 个 open PR 均保持 `mergeable=True`（上游 PR `#1470` 已合入 `test-hy4.1-flash`，零冲突），无新人工评审；静默推送规则（自查修复不在主仓 PR 留言，仅人工 Reviewer 要求修改时回复）已持续生效。
 - **2026-12-31 12:59 (UTC+8)** — 复查新推提交触发的 OCR 二次扫描，精准修补 3 处真问题并公开澄清 2 条误报（全部 `mergeable=True`、`DCO=completed/success`）：
   - **PR `#1505`**（`2526810e7`）：移除反向标志同步中的 `ctx.cp_group is not None` 限制，确保默认进程组（`cp_group=None`）在 CP>1 下同样防死锁；同时将 `_hy41_cp_dsink_part_kernel` 启动网格由 `(h_size, num_blocks)` 换为 `(num_blocks, h_size)` 避免 `gridDim.y <= 65535` 上限（4× SM120 **14 passed**）。
