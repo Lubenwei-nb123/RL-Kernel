@@ -2,12 +2,13 @@
 
 > **主控制通道**：✅ **GitHub Issue [`Lubenwei-nb123/RL-Kernel#1` (`remote control`)](https://github.com/Lubenwei-nb123/RL-Kernel/issues/1)**（支持网页 / 手机 App / Gmail 直接回复通知邮件）  
 > **备用通道**：本分支顶层 [`input.md`](./input.md) → `output.md`（每 30 分钟同步巡检，绝不覆盖用户编辑的 `input.md`）  
-> **最后更新时间**：2026-12-31 12:59 (UTC+8)
+> **最后更新时间**：2026-12-31 17:21 (UTC+8)
 
 ---
 
 ## 1. 最新进展与回复
 
+- **2026-12-31 17:21 (UTC+8)** — 收到远程控制指令（Issue `#1` comment `8249311479`：“hello能看到我的指令吗，看到了在这个issue下面说一声”）：已在 Issue `#1` 回复确认通道畅通，并汇报当前 9 个 open PR 均保持 `mergeable=True`（上游 PR `#1470` 已合入 `test-hy4.1-flash`，零冲突），无新人工评审；静默推送规则（自查修复不在主仓 PR 留言，仅人工 Reviewer 要求修改时回复）已持续生效。
 - **2026-12-31 12:59 (UTC+8)** — 复查新推提交触发的 OCR 二次扫描，精准修补 3 处真问题并公开澄清 2 条误报（全部 `mergeable=True`、`DCO=completed/success`）：
   - **PR `#1505`**（`2526810e7`）：移除反向标志同步中的 `ctx.cp_group is not None` 限制，确保默认进程组（`cp_group=None`）在 CP>1 下同样防死锁；同时将 `_hy41_cp_dsink_part_kernel` 启动网格由 `(h_size, num_blocks)` 换为 `(num_blocks, h_size)` 避免 `gridDim.y <= 65535` 上限（4× SM120 **14 passed**）。
   - **PR `#1502`**（`cbcfe1386`，举一反三）：同步将 `_hy41_swa_packed_bwd_dsink_part_kernel` 启动网格换为 `(num_blocks, h_size)`（SM120 **12 passed**）。
