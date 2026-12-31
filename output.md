@@ -2,12 +2,17 @@
 
 > **主控制通道**：✅ **GitHub Issue [`Lubenwei-nb123/RL-Kernel#1` (`remote control`)](https://github.com/Lubenwei-nb123/RL-Kernel/issues/1)**（支持网页 / 手机 App / Gmail 直接回复通知邮件）  
 > **备用通道**：本分支顶层 [`input.md`](./input.md) → `output.md`（每 30 分钟同步巡检，绝不覆盖用户编辑的 `input.md`）  
-> **最后更新时间**：2026-12-31 12:48 (UTC+8)
+> **最后更新时间**：2026-12-31 12:59 (UTC+8)
 
 ---
 
 ## 1. 最新进展与回复
 
+- **2026-12-31 12:59 (UTC+8)** — 复查新推提交触发的 OCR 二次扫描，精准修补 3 处真问题并公开澄清 2 条误报（全部 `mergeable=True`、`DCO=completed/success`）：
+  - **PR `#1505`**（`2526810e7`）：移除反向标志同步中的 `ctx.cp_group is not None` 限制，确保默认进程组（`cp_group=None`）在 CP>1 下同样防死锁；同时将 `_hy41_cp_dsink_part_kernel` 启动网格由 `(h_size, num_blocks)` 换为 `(num_blocks, h_size)` 避免 `gridDim.y <= 65535` 上限（4× SM120 **14 passed**）。
+  - **PR `#1502`**（`cbcfe1386`，举一反三）：同步将 `_hy41_swa_packed_bwd_dsink_part_kernel` 启动网格换为 `(num_blocks, h_size)`（SM120 **12 passed**）。
+  - **PR `#1503`**（`59e91c0ce`）：补齐 `engram_inject_forward_triton` 的 `hc_mult == 0` 提前返回守卫并厘清 lookup RMSNorm 文档说明（SM120 **10 passed**）。
+  - **PR `#1620` / `#1621`**（误报澄清，不推多余提交）：在 PR 评论明确回复 `#1620` 的 `engram_ids=[2,12]` 为 Hy4.1-flash 1-based 规范（非 DeepSeek-V4.1 0-based），`#1621` 的 `lm_head.weight` BF16 对齐 PR `#1470` / `#1619` 契约。
 - **2026-12-31 12:48 (UTC+8)** — 全量核验 7 个 Hy4.1 Open PR 的 OCR Summary 意见，逐条对照真实代码与上游契约（PR `#1470` / Transformers `#50903` / vLLM / Megatron-Lite），修复所有确认问题并排除误报，全部通过 SM120 GPU + CPU + 4 项 Linter，`-s` 提交推送并完成 PR 回复（全部 `mergeable=True`、`DCO=completed/success`）：
   - **PR `#1502`**（`1b77fe4b5`）：补齐 `0 < ring_capacity < window_size` 守卫、FP64 oracle `len(cu_q)==len(cu_k)` 校验、`_hy41_swa_packed_bwd_dsink` 改为 2-stage 确定性分块归约（`BLOCK_T=256`，零 atomic）、统一 `_resolve_scale` 对非实数抛 `TypeError`、收紧 `dsink` 负控 RMS 阈值 + 补常驻 `int64` 偏移静态守卫；SM120 **12 passed** / CPU **2 passed**。
   - **PR `#1503`**（`be47894e2`）：移除 `if not bool(valid.all()):` 同步分支并将 `offsets`/`head_vocab_sizes_tensor` 初始化至 `weight_data.device`（消除每步 H2D 拷贝，实测 `torch.cuda.CUDAGraph()` 捕获回放通过！）、冻结表改为 `torch.zeros` 防未初始化 BF16 NaN/Inf、补齐 `reset_parameters()` 覆盖全部 norm/gamma 参数；SM120 **10 passed** / CPU **3 passed**。
@@ -33,10 +38,10 @@
 | `#1406` | GLM-5.4 R28 | `merged` | — | — | — | 已合入 `test-glm-54` |
 | `#1483` | Hy4.1 R16 | `merged` | — | — | — | 已合入 `test-hy4.1-flash` |
 | `#1501` | Hy4.1 R10 | `merged` | — | — | — | 已合入 `test-hy4.1-flash` |
-| `#1502` | Hy4.1 R14 | **`open`** | `1b77fe4b5` | `True` | `success` | 全部 6 条 OCR 意见已修复验证并回复（SM120 12 passed） |
-| `#1503` | Hy4.1 R18 | **`open`** | `be47894e2` | `True` | `success` | `@fusheng-ji` + OCR 可执行项全修 + CUDA Graph 捕获通过（SM120 10 passed） |
+| `#1502` | Hy4.1 R14 | **`open`** | `cbcfe1386` | `True` | `success` | OCR 意见 + `dsink` `(num_blocks, h_size)` 网格轴修正全过（SM120 12 passed） |
+| `#1503` | Hy4.1 R18 | **`open`** | `59e91c0ce` | `True` | `success` | `@fusheng-ji` + CUDA Graph + `hc_mult==0` 守卫全过（SM120 10 passed） |
 | `#1504` | Hy4.1 R19 | **`open`** | `a9bb0e095` | `True` | `success` | 全部 2 条 OCR 意见已修复验证并回复（SM120 11 passed） |
-| `#1505` | Hy4.1 R31 | **`open`** | `2c7f201b0` | `True` | `success` | 非对称 `requires_grad` 死锁/2-stage `dsink`/重复同步/测试哨兵全修（4× SM120 14 passed） |
+| `#1505` | Hy4.1 R31 | **`open`** | `2526810e7` | `True` | `success` | 默认 `cp_group=None` 同步 + `dsink` 网格轴 + 非对称 `requires_grad` 回归全过（4× SM120 14 passed） |
 | `#1619` | Hy4.1 I1 | **`open`** | `7d43928f9` | `True` | `success` | 方阵 `gate_up_proj` 对称推断 + `deterministic` 透传验证；已证伪 2 条上游契约误报（SM120 10 passed） |
 | `#1620` | Hy4.1 I2 | **`open`** | `afb6e373b` | `True` | `success` | 全部 6 条 OCR 意见全修 + 实测 2-GPU `dp_size=2` 对齐（2× SM120 11 passed） |
 | `#1621` | Hy4.1 I4 | **`open`** | `ad9380db8` | `True` | `success` | 前缀对齐 + 非空转 mode 校验 + 旧 LoRA 槽位自动淘汰（2× SM120 真实 vLLM TP=1/2 11 passed） |
@@ -47,7 +52,7 @@
 
 1. **CUDA Graph 捕获双杀陷阱：无条件掩码 + Buffer 随权重同设备**（`#1503` OCR + 实测捕获）→ 不仅 `bool(valid.all())` 会触发 `cudaStreamSynchronize`，未指定 `device=weight.device` 的辅助 buffer 在 `.to(table_device)` 时也会在每步触发非 pinned H2D 拷贝直接炸掉 `torch.cuda.CUDAGraph()`！以后凡 GPU 推理路径均须零 `.item()`/零隐式 CPU→GPU 拷贝并直接用 `CUDAGraph()` 压测。
 2. **分布式反向集合通信需同时防两类不对称：`grad_out=None` 与 `ctx.needs_input_grad` 跨卡不一致**（`#1505` OCR）→ 反向入口用 2 元素 `all_reduce(MAX)` 统一决定是否进入集合通信，避免单卡跳过引发 NCCL 死锁；测试里的跨卡负控标记一律初始化为 `None` 并断言目标 rank 真实执行。
-3. **确定性归约可扩展性：2-Stage 分块归约替代单 CTA 串行循环**（`#1502` OCR 举一反三至 `#1505`）→ 固定 `BLOCK_T=256` 分块部分和 + 规范升序汇总，零 `atomicAdd`、保持 0-bit 确定性且将串行深度降低 256×。
+3. **确定性归约可扩展性与 CUDA 网格轴分配：2-Stage 分块归约 + 无界维度放 `gridDim.x`**（`#1502` / `#1505` 双向举一反三）→ 固定 `BLOCK_T=256` 分块部分和 + 规范升序汇总，零 `atomicAdd`、保持 0-bit 确定性且将串行深度降低 256×；同时无界分块数 `num_blocks` 放 `gridDim.x`（上限 `2^31-1`）、头数 `h_size` 放 `gridDim.y` 并配 `_check_grid_y`；CP 反向标志同步不得跳过 `cp_group=None` 默认进程组。
 4. **跨层契约一致性与资源生命周期闭环**（`#1619`/`#1620`/`#1621` OCR）→
    - 转置判定需对称利用同层非方阵投影，方阵 `gate_up` 与方阵 `down` 必须同样覆盖；
    - 声明的配置字段（如 `GrpoLossConfig.advantage_eps`）必须端到端接通并有单测验证非空转；
